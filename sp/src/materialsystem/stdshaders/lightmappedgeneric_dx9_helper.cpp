@@ -96,17 +96,21 @@ void InitParamsLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** pa
 			params[info.m_nEnvmap]->SetUndefined();
 		}
 
+#ifdef INVASION
 		if( params[info.m_nEnvmap2]->IsDefined() && stricmp( params[info.m_nEnvmap2]->GetStringValue(), "env_cubemap" ) == 0 )
 		{
 			Warning( "$envmap2 cannot use env_cubemap. . ignoring: %s\n", pMaterialName );
 			params[info.m_nEnvmap2]->SetUndefined();
 		}
+#endif
 	}
 
+#ifdef INVASION
 	if( !params[info.m_nEnvmap]->IsDefined() )
 	{
 		params[info.m_nEnvmap2]->SetUndefined();
 	}
+#endif
 	
 	if ( (mat_disable_lightwarp.GetBool() ) &&
 		 (info.m_nLightWarpTexture != -1) )
@@ -122,8 +126,10 @@ void InitParamsLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** pa
 	if( !params[info.m_nEnvmapTint]->IsDefined() )
 		params[info.m_nEnvmapTint]->SetVecValue( 1.0f, 1.0f, 1.0f );
 
+#ifdef INVASION
 	if( !params[info.m_nEnvmap2Tint]->IsDefined() )
 		params[info.m_nEnvmap2Tint]->SetVecValue( 1.0f, 1.0f, 1.0f );
+#endif
 
 	if( !params[info.m_nNoDiffuseBumpLighting]->IsDefined() )
 		params[info.m_nNoDiffuseBumpLighting]->SetIntValue( 0 );
@@ -149,8 +155,10 @@ void InitParamsLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** pa
 	if( !params[info.m_nEnvmapFrame]->IsDefined() )
 		params[info.m_nEnvmapFrame]->SetIntValue( 0 );
 
+#ifdef INVASION
 	if( !params[info.m_nEnvmap2Frame]->IsDefined() )
 		params[info.m_nEnvmap2Frame]->SetIntValue( 0 );
+#endif
 
 	if( !params[info.m_nBumpFrame]->IsDefined() )
 		params[info.m_nBumpFrame]->SetIntValue( 0 );
@@ -164,11 +172,13 @@ void InitParamsLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** pa
 	if( !params[info.m_nEnvmapSaturation]->IsDefined() )
 		params[info.m_nEnvmapSaturation]->SetFloatValue( 1.0f );
 
+#ifdef INVASION
 	if( !params[info.m_nEnvmap2Smooth]->IsDefined() )
 		params[info.m_nEnvmap2Smooth]->SetFloatValue( 0 );
 
 	if( !params[info.m_nEnvmapCrossfade]->IsDefined() )
 		params[info.m_nEnvmapCrossfade]->SetFloatValue( 0.0f );
+#endif
 	
 	InitFloatParam( info.m_nAlphaTestReference, params, 0.0f );
 
@@ -266,6 +276,7 @@ void InitParamsLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** pa
 
 #ifdef MAPBASE
 // Created for the missing cubemap solution below
+#ifdef INVASION
 void LoadLightmappedGenericEnvmap( CBaseVSShader *pShader, IMaterialVar** params, int nEnvmap )
 {
 	if ( !IS_FLAG_SET(MATERIAL_VAR_ENVMAPSPHERE) )
@@ -277,6 +288,19 @@ void LoadLightmappedGenericEnvmap( CBaseVSShader *pShader, IMaterialVar** params
 		pShader->LoadTexture( nEnvmap );
 	}
 }
+#else
+void LoadLightmappedGenericEnvmap( CBaseVSShader *pShader, IMaterialVar** params, LightmappedGeneric_DX9_Vars_t &info )
+{
+	if ( !IS_FLAG_SET(MATERIAL_VAR_ENVMAPSPHERE) )
+	{
+		pShader->LoadCubeMap( info.m_nEnvmap, g_pHardwareConfig->GetHDRType() == HDR_TYPE_NONE ? TEXTUREFLAGS_SRGB : 0 );
+	}
+	else
+	{
+		pShader->LoadTexture( info.m_nEnvmap );
+	}
+}
+#endif
 #endif
 
 void InitLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params, LightmappedGeneric_DX9_Vars_t &info )
@@ -342,7 +366,11 @@ void InitLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params, 
 	if (params[info.m_nEnvmap]->IsDefined())
 	{
 #ifdef MAPBASE
+#ifdef INVASION
 		LoadLightmappedGenericEnvmap( pShader, params, info.m_nEnvmap );
+#else
+		LoadLightmappedGenericEnvmap( pShader, params, info );
+#endif
 
 		if (mat_specular_disable_on_missing.GetBool())
 		{
@@ -351,7 +379,11 @@ void InitLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params, 
 			if (params[info.m_nEnvmap]->GetTextureValue()->IsError())
 			{
 				params[info.m_nEnvmap]->SetStringValue( "engine/defaultcubemap" );
+#ifdef INVASION
 				LoadLightmappedGenericEnvmap( pShader, params, info.m_nEnvmap );
+#else
+				LoadLightmappedGenericEnvmap( pShader, params, info );
+#endif
 			}
 		}
 #else
@@ -370,9 +402,9 @@ void InitLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params, 
 			SET_FLAGS( MATERIAL_VAR_ENVMAPSPHERE );
 		}
 
+#ifdef INVASION
 		if ( params[info.m_nEnvmap2]->IsDefined() && !IS_FLAG_SET( MATERIAL_VAR_ENVMAPSPHERE ) )
 		{
-#ifdef MAPBASE
 			LoadLightmappedGenericEnvmap( pShader, params, info.m_nEnvmap2 );
 
 			if (mat_specular_disable_on_missing.GetBool())
@@ -383,10 +415,8 @@ void InitLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params, 
 					LoadLightmappedGenericEnvmap( pShader, params, info.m_nEnvmap2 );
 				}
 			}
-#else
-			pShader->LoadCubeMap( info.m_nEnvmap2, g_pHardwareConfig->GetHDRType() == HDR_TYPE_NONE ? TEXTUREFLAGS_SRGB : 0 );
-#endif
 		}
+#endif
 
 		if ( params[info.m_nEnvmapMask]->IsDefined() )
 		{
@@ -996,6 +1026,7 @@ void DrawLightmappedGeneric_DX9_Internal(CBaseVSShader *pShader, IMaterialVar** 
 					pShaderShadow->AlphaFunc( SHADER_ALPHAFUNC_GEQUAL, params[info.m_nAlphaTestReference]->GetFloatValue() );
 				}
 
+#ifdef INVASION
 				if( IS_FLAG_SET( MATERIAL_VAR_TRANSLUCENT ) &&
 					params[info.m_nEnvmapCrossfade]->GetFloatValue() > 0.0f )
 				{
@@ -1006,6 +1037,9 @@ void DrawLightmappedGeneric_DX9_Internal(CBaseVSShader *pShader, IMaterialVar** 
 				{
 					pShader->SetDefaultBlendingShadowState( nAlphaChannelTextureVar, hasBaseTexture );
 				}
+#else
+				pShader->SetDefaultBlendingShadowState( nAlphaChannelTextureVar, hasBaseTexture );
+#endif
 
 				unsigned int flags = VERTEX_POSITION;
 
@@ -1050,6 +1084,7 @@ void DrawLightmappedGeneric_DX9_Internal(CBaseVSShader *pShader, IMaterialVar** 
 							pShaderShadow->EnableSRGBRead( SHADER_SAMPLER2, true );
 						}
 
+#ifdef INVASION
 						if( IsPC() )
 						{
 							pShaderShadow->EnableTexture( SHADER_SAMPLER13, true );
@@ -1058,6 +1093,7 @@ void DrawLightmappedGeneric_DX9_Internal(CBaseVSShader *pShader, IMaterialVar** 
 								pShaderShadow->EnableSRGBRead( SHADER_SAMPLER13, true );
 							}
 						}
+#endif
 					}
 					flags |= VERTEX_TANGENT_S | VERTEX_TANGENT_T | VERTEX_NORMAL;
 				}
@@ -1419,6 +1455,7 @@ void DrawLightmappedGeneric_DX9_Internal(CBaseVSShader *pShader, IMaterialVar** 
 			bool bEditorBlend = (hasBaseTexture2 && pShader->UsingEditor( params )); // Mapbase - For fixing editor blending
 #endif
 
+#ifdef INVASION
 			pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant4( 9, params[info.m_nEnvmapCrossfade]->GetFloatValue(), 0.0f, 0.0f, 0.0f );
 			if( hasEnvmap && IsPC() )
 			{
@@ -1430,6 +1467,7 @@ void DrawLightmappedGeneric_DX9_Internal(CBaseVSShader *pShader, IMaterialVar** 
 				}
 				pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant( 20, envmap2TintVal, 1 );
 			}
+#endif
 
 			pContextData->m_bPixelShaderFastPath = true;
 			bool bUsingContrast = hasEnvmap && ( (envmapContrast != 0.0f) && (envmapContrast != 1.0f) ) && (envmapSaturation != 1.0f);
@@ -1671,6 +1709,7 @@ void DrawLightmappedGeneric_DX9_Internal(CBaseVSShader *pShader, IMaterialVar** 
 		{
 			DynamicCmdsOut.BindTexture( pShader, SHADER_SAMPLER2, info.m_nEnvmap, info.m_nEnvmapFrame );
 
+#ifdef INVASION
 			if( IsPC() )
 			{
 				if( params[info.m_nEnvmap2]->IsTexture() )
@@ -1682,6 +1721,7 @@ void DrawLightmappedGeneric_DX9_Internal(CBaseVSShader *pShader, IMaterialVar** 
 					DynamicCmdsOut.BindTexture( pShader, SHADER_SAMPLER13, info.m_nEnvmap, info.m_nEnvmapFrame );
 				}
 			}
+#endif
 		}
 		int nFixedLightingMode = pShaderAPI->GetIntRenderingParameter( INT_RENDERPARM_ENABLE_FIXED_LIGHTING );
 

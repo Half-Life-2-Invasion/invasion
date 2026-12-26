@@ -8,6 +8,8 @@
 #ifndef COMMON_FXC_H_
 #define COMMON_FXC_H_
 
+#define INVASION
+
 #include "common_pragmas.h"
 #include "common_hlsl_cpp_consts.h"
 

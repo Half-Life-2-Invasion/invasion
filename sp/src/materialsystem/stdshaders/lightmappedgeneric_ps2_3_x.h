@@ -129,7 +129,7 @@ const float4x4 obbMatrix					: register(c22); //through c25
 const HALF g_BlendInverted					: register(c21);
 #endif
 
-#if CUBEMAP && !defined( _X360 )
+#if defined( INVASION ) && CUBEMAP && !defined( _X360 )
 #define ENVMAP2 1
 const HALF4 g_Envmap2Tint					: register( c20 );
 #define g_Envmap2Smooth g_Envmap2Tint.w
@@ -137,8 +137,10 @@ const HALF4 g_Envmap2Tint					: register( c20 );
 #define ENVMAP2 0
 #endif
 
+#ifdef INVASION
 const float4 g_EnvmapCrossfade				: register( c9 );
 #define g_EnvmapCrossfadeAmount g_EnvmapCrossfade.x
+#endif
 
 
 sampler BaseTextureSampler		: register( s0 );
@@ -259,6 +261,7 @@ HALF4 main( PS_INPUT i ) : COLOR
 	baseTexCoords.xy = i.baseTexCoord.xy;
 #endif
 
+#ifdef INVASION
 #if ( !SEAMLESS && !RELIEF_MAPPING && ( DETAILTEXTURE == 0 ) )
 #define SEPARATE_BUMP_COORD 1
 #else
@@ -269,6 +272,7 @@ HALF4 main( PS_INPUT i ) : COLOR
 	float2 bumpTexCoords = i.detailOrBumpAndEnvmapMaskTexCoord.xy;
 #else
 	float2 bumpTexCoords = baseTexCoords.xy;
+#endif
 #endif
 
 #if BASETEXTURETRANSFORM2
@@ -282,9 +286,14 @@ HALF4 main( PS_INPUT i ) : COLOR
 	baseColor2 = tex2D( BaseTextureSampler2, i.baseTexCoord.wz );
 	if ( bBumpmap || bNormalMapAlphaEnvmapMask )
 	{
+#ifdef INVASION
 		vNormal  = tex2D( BumpmapSampler, bumpTexCoords );
+#else
+		vNormal  = tex2D( BumpmapSampler, baseTexCoords.xy );
+#endif
 	}
 #else
+#ifdef INVASION
 	GetBaseTextureAndNormal( BaseTextureSampler, BaseTextureSampler2, BumpmapSampler, bBaseTexture2,
 		( bBumpmap || bNormalMapAlphaEnvmapMask ) && ( SEPARATE_BUMP_COORD == 0 ),
 		baseTexCoords, i.vertexColor.rgb, baseColor, baseColor2, vNormal );
@@ -294,6 +303,10 @@ HALF4 main( PS_INPUT i ) : COLOR
 	{
 		vNormal = tex2D( BumpmapSampler, bumpTexCoords );
 	}
+#endif
+#else
+	GetBaseTextureAndNormal( BaseTextureSampler, BaseTextureSampler2, BumpmapSampler, bBaseTexture2, bBumpmap || bNormalMapAlphaEnvmapMask, 
+		baseTexCoords, i.vertexColor.rgb, baseColor, baseColor2, vNormal );
 #endif
 #endif
 
@@ -498,7 +511,9 @@ HALF4 main( PS_INPUT i ) : COLOR
 		specularFactor *= 1.0 - blendedAlpha; // Reversing alpha blows!
 	}
 
+#ifdef INVASION
 	specularFactor *= lerp( 1.0, 1.0 - blendedAlpha, g_EnvmapCrossfadeAmount );
+#endif
 	float4 albedo = float4( 1.0f, 1.0f, 1.0f, 1.0f );
 	float alpha = 1.0f;
 	albedo *= baseColor;
@@ -620,7 +635,9 @@ HALF4 main( PS_INPUT i ) : COLOR
 		diffuseComponent = lerp( diffuseComponent, selfIllumComponent, blendedAlpha ); // Blixibon - Replaced baseColor.a with blendedAlpha
 	}
 
+#ifdef INVASION
 	diffuseComponent *= lerp( 1.0, blendedAlpha, g_EnvmapCrossfadeAmount );
+#endif
 
 	HALF3 specularLighting = HALF3( 0.0f, 0.0f, 0.0f );
 #if CUBEMAP
